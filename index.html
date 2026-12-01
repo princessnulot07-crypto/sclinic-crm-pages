@@ -497,7 +497,7 @@ function renderConsultations(){
 
 /* Separate post-consultation workflow. Never changes lead status or CRM ID. */
 let attendedView='booked';
-const CONSULTATION_STAGES=['Not Yet Attended','Follow Up','Waiting to Book','Interested Book First Session','Converted','Lost'];
+const CONSULTATION_STAGES=['Not Yet Attended','Consultation Attended','Follow Up','Waiting to Book','Interested Book First Session','Converted','Lost'];
 function attendedClient(x){
  const t=x.trackerData||{};
  const outcome=String(t['Consultation Outcome']||'').trim().toLowerCase();
