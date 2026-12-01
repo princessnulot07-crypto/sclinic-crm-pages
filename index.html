@@ -129,7 +129,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}
   <div class="formitem"><label>WhatsApp / phone *</label><input id="phone" required placeholder="+971 5X XXX XXXX"></div>
   <div class="formitem"><label>Lead date *</label><input id="leadDateInput" type="date" required></div>
   <div class="formitem"><label>Lead source</label><select id="source"><option>Meta</option><option>Walk-in</option><option>NA</option><option>LinkedIn</option><option>Google</option><option>Referral</option><option>Other</option></select></div>
-  <div class="formitem"><label>Status</label><select id="status"><option>New</option><option>Called</option><option>Called No Answer</option><option>Interested</option><option>Follow-up Required</option><option>No response</option><option>Booked</option><option>Attended</option><option>No-show</option><option>Converted</option><option>Lost</option></select></div>
+  <div class="formitem"><label>Status</label><select id="status"><option>New</option><option>Called</option><option>Interested</option><option>Follow-up Required</option><option>No response</option><option>Booked</option><option>Attended</option><option>No-show</option><option>Converted</option><option>Lost</option></select></div>
   <div class="formitem"><label>Next follow-up</label><input id="followDate" type="date"></div>
   <div class="formitem"><label>Consultation date</label><input id="consultDate" type="date"></div>
   <div class="formitem"><label>Package value (AED)</label><input id="value" type="number" min="0" step="0.01" placeholder="0"></div>
@@ -331,12 +331,12 @@ function applyDashboardDates(){
 }
 function clearDashboardDates(){dashboardRange={from:'',to:''};renderDashboard()}
 // Follow-up work queue: only active outreach statuses; terminal statuses never appear.
-const FOLLOWUP_ACTIVE_STATUSES=['Interested','Follow-up Required','Attended','No-show','Called','Called No Answer','No response'];
+const FOLLOWUP_ACTIVE_STATUSES=['Interested','Follow-up Required','Attended','No-show','Called','No response'];
 function followupPriority(x){
  const st=x.status;
  if(st==='Interested'||st==='Follow-up Required')return 0;
  if(st==='Attended'||st==='No-show')return 1;
- if(st==='Called'||st==='Called No Answer'||st==='No response')return 2;
+ if(st==='Called'||st==='No response')return 2;
  return 3;
 }
 function followupCandidates(items=leads){
@@ -374,7 +374,7 @@ function renderDashboard(){
  <div class="stat stat-link" role="button" tabindex="0" aria-label="View consultations booked in All Leads" onclick="openDashboardMetric('booked')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDashboardMetric('booked')}"><label>Consultations booked</label><strong>${s.booked}</strong><small>Click to view booked clients →</small></div>
  <div class="stat stat-link" role="button" tabindex="0" aria-label="View lost leads in All Leads" onclick="openDashboardMetric('lost')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDashboardMetric('lost')}"><label>Lost leads</label><strong>${s.lost}</strong><small>Click to view lost lead table →</small></div>
  <div class="stat stat-link" role="button" tabindex="0" aria-label="View converted clients in All Leads" onclick="openDashboardMetric('converted')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDashboardMetric('converted')}"><label>Converted revenue</label><strong style="font-size:22px">${money(s.revenue)}</strong><small>${s.converted} converted lead(s) · View clients →</small></div></div>
- <div class="panel"><div class="panelhead"><h2>Lead status overview</h2></div><div class="quicklist">${['New','Called','Called No Answer','Interested','Follow-up Required','No response','Booked','Attended','No-show','Converted','Lost'].map(st=>`<div class="quickrow"><span>${st}</span><strong>${list.filter(x=>x.status===st).length}</strong></div>`).join('')}</div></div>
+ <div class="panel"><div class="panelhead"><h2>Lead status overview</h2></div><div class="quicklist">${['New','Called','Interested','Follow-up Required','No response','Booked','Attended','No-show','Converted','Lost'].map(st=>`<div class="quickrow"><span>${st}</span><strong>${list.filter(x=>x.status===st).length}</strong></div>`).join('')}</div></div>
  <div class="panel"><div class="panelhead"><h2>Recently added leads</h2><button class="btn small" onclick="setPage('leads')">Open lead list</button></div>${table(sortByLeadDate(list).slice(0,5))}</div>`;
 }
 function leadDate(x){return x.trackerData?.['Date Received']||x.leadDate||x.created||''}
@@ -407,7 +407,7 @@ function renderLeads(){
  <label class="lead-date-filter">From <input class="field" type="date" id="leadFrom" onchange="filterLeads()" aria-label="Lead date from"></label>
  <label class="lead-date-filter">To <input class="field" type="date" id="leadTo" onchange="filterLeads()" aria-label="Lead date to"></label>
  <select class="field" id="leadOrder" onchange="filterLeads()" aria-label="Sort lead dates"><option value="newest">Lead date: Newest first ↓</option><option value="oldest">Lead date: Oldest first ↑</option></select>
- <select class="field" id="statusFilter" style="display:none" onchange="filterLeads()" aria-label="Filter by status"><option value="">All statuses</option>${['New','Called','Called No Answer','Interested','Follow-up Required','No response','Booked','Attended','No-show','Converted','Lost','Unspecified'].map(x=>`<option>${x}</option>`).join('')}</select>
+ <select class="field" id="statusFilter" style="display:none" onchange="filterLeads()" aria-label="Filter by status"><option value="">All statuses</option>${['New','Called','Interested','Follow-up Required','No response','Booked','Attended','No-show','Converted','Lost','Unspecified'].map(x=>`<option>${x}</option>`).join('')}</select>
  <select class="field" id="sourceFilter" onchange="filterLeads()" aria-label="Filter by source"><option value="">All sources</option>${sources.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>
  <button type="button" class="btn small" onclick="resetLeadFilters()">Clear filters</button></div>
  <div id="leadStageTabs" class="lead-stage-tabs"></div><div id="leadTable"></div></div>`;
@@ -424,11 +424,10 @@ function matchesLeadRegisterStatus(x,status){
  const norm=v=>String(v||'').trim().toLowerCase();
  const current=norm(x.status),contact=norm(x.trackerData?.['Contact Status']),reason=norm(x.trackerData?.['Reason Not Proceeding']),outcome=norm(x.trackerData?.['Consultation Outcome']);
  const sheetStatus=norm(x.trackerData?.['Lead Status']);
- if(['called','called no answer','no response','no-show'].includes(sheetStatus)&&!['converted','booked','attended'].includes(current))return norm(status)===sheetStatus||current==='lost'&&status==='Lost';
+ if(['called','no response','no-show'].includes(sheetStatus)&&!['converted','booked','attended'].includes(current))return norm(status)===sheetStatus||current==='lost'&&status==='Lost';
  if(current===norm(status))return true;
  if(status==='No-show')return current!=='converted'&&['no-show','no show'].includes(outcome);
  if(status==='No response')return ['lost','contact attempted','contacted','new'].includes(current)&&reason==='unresponsive';
- if(status==='Called No Answer')return ['contact attempted','contacted','new'].includes(current)&&contact==='no answer'&&reason!=='unresponsive';
  if(status==='Called')return ['contacted','contact attempted'].includes(current)&&contact!=='no answer'&&reason!=='unresponsive';
  return false;
 }
@@ -438,7 +437,7 @@ function filterLeads(){
 
  const fromMs=from?dateSortValue(from):0,toMs=to?dateSortValue(to):0;
  const list=leads.filter(x=>{const d=dateSortValue(leadDate(x));return (!bookedDashboardView||isBookedLead(x))&&(`${x.firstName||''} ${x.lastName||''} ${x.phone||''} ${x.notes||''} ${x.trackerData?.Campaign||''}`.toLowerCase().includes(q))&&(!so||x.source===so)&&(!fromMs||(d&&d>=fromMs))&&(!toMs||(d&&d<=toMs));});
- const leadStatuses=['New','Called','Called No Answer','Interested','Follow-up Required','No response','Booked','Attended','No-show','Converted','Lost'];
+ const leadStatuses=['New','Called','Interested','Follow-up Required','No response','Booked','Attended','No-show','Converted','Lost'];
  const tabs=[['allLeads','All Leads',list.length],...leadStatuses.map(status=>[status,status,list.filter(x=>matchesLeadRegisterStatus(x,status)).length])];
  document.getElementById('leadStageTabs').innerHTML=tabs.map(([key,label,count])=>`<button type="button" class="consult-stage-tab lead-status-tab" data-lead-status="${esc(key.replace(/\s+/g,'-'))}" aria-pressed="${leadStageView===key}" onclick="chooseLeadStage('${key}')">${esc(label)} (${count})</button>`).join('');
  const shown=st?list.filter(x=>matchesLeadRegisterStatus(x,st)):list;
@@ -454,14 +453,14 @@ function followupCard(kind,label,count){
 function renderFollowups(){
  const list=followupCandidates();
  const interested=list.filter(x=>['Interested','Follow-up Required'].includes(x.status));
- const unanswered=list.filter(x=>['Called','Called No Answer','No response'].includes(x.status));
+ const unanswered=list.filter(x=>['Called','No response'].includes(x.status));
  const attended=list.filter(x=>['Attended','No-show'].includes(x.status));
  const due=list.filter(x=>x.followDate&&dateSortValue(x.followDate)<=dateSortValue(today()));
  const groups={interested,unanswered,attended,due,all:list};
  const titles={interested:'Interested & follow-up required',unanswered:'Called / no answer / no response',attended:'Attended & no-show',due:'Due or overdue follow-ups',all:'All active follow-up leads'};
  const visible=groups[followupView]||list;
  const back=followupView==='all'?'':`<button type="button" class="btn small" onclick="chooseFollowupView('all')">Show all follow-ups</button>`;
- const desc=followupView==='due'?'Follow-up date is today or earlier. Interested leads appear first.':followupView==='interested'?'Interested clients and clients marked Follow-up Required.':followupView==='unanswered'?'Clients marked Called, Called No Answer, or No response.':followupView==='attended'?'Clients marked Attended or No-show, awaiting a final decision.':'Includes all leads received before today that are not Lost or Converted, even if still New or Booked, plus active outreach leads from today. Updates automatically each day (Dubai time). Interested clients first.';
+ const desc=followupView==='due'?'Follow-up date is today or earlier. Interested leads appear first.':followupView==='interested'?'Interested clients and clients marked Follow-up Required.':followupView==='unanswered'?'Clients marked Called or No response.':followupView==='attended'?'Clients marked Attended or No-show, awaiting a final decision.':'Includes all leads received before today that are not Lost or Converted, even if still New or Booked, plus active outreach leads from today. Updates automatically each day (Dubai time). Interested clients first.';
  app.innerHTML=pageHead('Follow-ups','Yesterday’s and older leads automatically join this queue unless Lost or Converted. Today’s New and Booked leads remain in their respective sections.',`<button class="btn primary" onclick="openModal()">+ Add lead</button>`)+`
  <div class="panel"><div class="panelhead"><h2>${titles[followupView]||titles.all} <span class="register-count">(${visible.length})</span></h2>${back}</div>
  <p class="followup-filter-note">${desc}</p>${visible.length?table(visible):'<div class="empty">No matching follow-up leads.</div>'}</div>`;
@@ -570,9 +569,9 @@ function repFlags(x){
  const noShow=st==='No-show'||oc==='No-show';
  const booked=attended||noShow||st==='Booked'||!!TD(x,'Booking Date')||oc==='Rescheduled';
  const historicalNoResponse=Array.isArray(x.statusHistory)&&x.statusHistory.some(h=>h.from==='No response'&&h.to==='Lost');
- const noAnswer=cs==='No Answer'||st==='No response'||st==='Called No Answer'||historicalNoResponse;
+ const noAnswer=cs==='No Answer'||st==='No response'||historicalNoResponse;
  // Count unique leads with recorded outreach, not call attempts or answered calls.
- const called=['Contacted','No Answer','Answered'].includes(cs)||['Called','Called No Answer','No response'].includes(st)||historicalNoResponse;
+ const called=['Contacted','No Answer','Answered'].includes(cs)||['Called','No response'].includes(st)||historicalNoResponse;
  const notCalledOrUnconfirmed=!called;
  const notInt=reason==='Not Interested'||/not interested/.test(notes);
  const answered=cs==='Answered'||(!noAnswer&&['Interested','Follow-up','Follow-up Required','Booked','Attended','No-show','Converted'].includes(st));
@@ -709,7 +708,7 @@ document.getElementById('leadForm').addEventListener('submit',async e=>{e.preven
  const newStatus=document.getElementById('status').value;
  trackerData['CRM Status']=newStatus;
  if(newStatus==='Converted'){trackerData['Sale Converted']='Yes';trackerData['Lead Status']='Converted';}
- else {trackerData['Sale Converted']='';trackerData['Lead Status']=newStatus==='Lost'?'Not Proceeding':newStatus==='Interested'||newStatus==='Follow-up Required'?'Follow-up Required':newStatus==='No response'||newStatus==='Called No Answer'?'Contact Attempted':newStatus;}
+ else {trackerData['Sale Converted']='';trackerData['Lead Status']=newStatus==='Lost'?'Not Proceeding':newStatus==='Interested'||newStatus==='Follow-up Required'?'Follow-up Required':newStatus==='No response'?'Contact Attempted':newStatus;}
 let x={id:id||('L'+Date.now()),firstName:document.getElementById('firstName').value.trim(),lastName:document.getElementById('lastName').value.trim(),phone,source:document.getElementById('source').value,status:document.getElementById('status').value,followDate:document.getElementById('followDate').value,consultDate:document.getElementById('consultDate').value,value:document.getElementById('value').value,notes:document.getElementById('notes').value,created:previous?previous.created:today(),trackerData};if(id)leads=leads.map(l=>l.id===id?x:l);else leads.push(x);savePending=true;
  try{await saveCloudLead(x);closeModal();render();}catch(err){await loadCloud();alert('Lead was not saved: '+err.message)}finally{savePending=false;}
 });
