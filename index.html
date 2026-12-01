@@ -191,12 +191,16 @@ function validBackup(value){return Array.isArray(value)&&value.every(x=>x&&typeo
 function save(){return cloudReady;}
 let cloudLoadInProgress=false;
 let cloudRefreshTimer=null;
+let lastCRMInteraction=0;
+for(const event of ['pointerdown','keydown','wheel','touchstart','change','focusin']) document.addEventListener(event,()=>{lastCRMInteraction=Date.now();},{capture:true,passive:true});
+function crmInteractionBusy(){return ['leads','attended','consultations'].includes(page)&&(Date.now()-lastCRMInteraction<30000||document.activeElement?.matches('input,select,textarea,button')||document.querySelector('.modalback.show'));}
 function scheduleCloudRefresh(){
  clearTimeout(cloudRefreshTimer);
- cloudRefreshTimer=setTimeout(()=>{if(activeUser&&!savePending)loadCloud()},5000);
+ cloudRefreshTimer=setTimeout(()=>{if(activeUser){if(savePending||crmInteractionBusy())scheduleCloudRefresh();else loadCloud();}},5000);
 }
 async function loadCloud(){
  if(!activeUser||cloudLoadInProgress)return;
+ if(cloudReady&&crmInteractionBusy()){scheduleCloudRefresh();return;}
  if(document.activeElement?.matches('select[id^="attended-"],textarea[id^="consult-notes-"]')||document.querySelector('select[id^="attended-"]:disabled:not([data-readonly])')&&crmRole!=='viewer'){scheduleCloudRefresh();return;}
  cloudLoadInProgress=true;
  saveIndicator('Loading leads from secure cloud…');
@@ -206,6 +210,7 @@ async function loadCloud(){
   if(error){cloudLoadInProgress=false;saveIndicator('Could not load leads: '+error.message,true);return}
   rows.push(...data);if(data.length<500)break;
  }
+ if(cloudReady&&crmInteractionBusy()){cloudLoadInProgress=false;scheduleCloudRefresh();return;}
  leads=rows.map(x=>x.payload);cloudReady=true;
  leads=leads.map(x=>({...x,source:normalizeSource(x),status:displayLeadStatus(x)}));
  saveIndicator('Cloud connected • '+leads.length+' leads');
@@ -248,7 +253,7 @@ async function setupCloud(){
   if(!savePending)scheduleCloudRefresh();
  }).subscribe();
  // Fallback refresh covers projects without Realtime publication enabled.
- window.addEventListener('focus',()=>{if(activeUser&&!savePending)loadCloud()});
+ window.addEventListener('focus',()=>{if(activeUser)scheduleCloudRefresh()});
 }
 function showLogin(message=''){
  activeUser=null;crmRole=null;document.body.classList.remove('crm-viewer');cloudReady=false;leads=[];
